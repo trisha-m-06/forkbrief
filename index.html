@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ForkBrief</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#132046;--line:#c5cfe4;--blue:#2447c9;--ok:#d5f2df;--unc:#ffe8a3;--mis:#ffd9d4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1730;--card:#19234a;--ink:#eef2ff;--line:#3a4a80;--blue:#8fa8ff;--ok:#174a30;--unc:#584600;--mis:#5c2620;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:20px}
+h1{font:700 2.4rem Georgia,serif;margin:0}h2{font:700 1.3rem Georgia,serif;border-bottom:2px solid var(--ink);margin-top:32px}
+textarea{box-sizing:border-box;width:100%;padding:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);font:inherit}
+button{font:inherit;padding:8px 14px;border:1px solid var(--blue);background:var(--card);color:var(--blue);cursor:pointer;margin:6px 6px 0 0}button.main{background:var(--blue);color:var(--card)}
+.row{padding:8px 10px;margin:6px 0;border-radius:4px}.Confirmed{background:var(--ok)}.Unclear{background:var(--unc)}.Missing{background:var(--mis)}
+.forks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.fork{background:var(--card);border-top:6px solid var(--blue);padding:12px}.fork.on{outline:3px solid var(--blue)}
+pre{white-space:pre-wrap;background:var(--card);padding:12px;border:1px solid var(--line);font:inherit}
+.screen{border:2px solid var(--ink);border-radius:12px;padding:8px;min-height:150px}.screen div{border:1px dashed var(--line);margin:5px 0;padding:4px;text-align:center;font-size:.85rem}
+</style></head><body><main>
+<h1>ForkBrief</h1><p>Paste a client’s website request. See what is agreed, what is not, and what each choice involves.</p>
+<label for="req">Client request</label><textarea id="req" rows="5"></textarea>
+<button class="main" id="go">Create brief</button><button id="ex">Try an example</button><p id="msg" role="status"></p>
+<div id="out" hidden>
+<h2>Original request</h2><pre id="orig"></pre>
+<h2>What we know</h2><div id="points"></div>
+<h2>Which did the client mean?</h2><p>These are possibilities, not confirmed. Choose only after the client has answered.</p><div class="forks" id="forks"></div><button id="unsure">Client is not sure</button>
+<h2>Questions for the client</h2><pre id="qs"></pre><button data-copy="qs">Copy questions</button>
+<h2>Brief and checklist (you can edit)</h2><textarea id="brief" rows="22" aria-label="Editable brief"></textarea><button class="main" data-copy="brief">Copy brief</button>
+</div></main>
+<script src="app.js"></script></body></html>
