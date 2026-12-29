@@ -7,6 +7,8 @@ module.exports = async (req, res) => {
 Return a JSON array with one object for each of these names: Main features, Payment, Pages, Content, Deadline, Budget, Design, Definition of done.
 Each object: {"name","status":"Confirmed"|"Unclear"|"Missing","quotes":[exact substrings of the request],"question":"short plain question for the client"}.
 Never assume anything that is not written.
+Use "Confirmed" when the request clearly states something for that name, even if more details could be asked. For example, "online orders" confirms a main feature.
+Use "Unclear" only when the wording itself is vague, such as "quickly" or "modern".
 REQUEST:
 ${safe}`;
   try {

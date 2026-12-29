@@ -50,7 +50,10 @@ function briefFor(points){
  const out=['PROJECT BRIEF'];
  for(const s of['Deliverables','Features','Constraints','Dates','Responsibilities']){
   out.push('\n'+s.toUpperCase());
-  for(const p of points.filter(p=>p.section===s))out.push(`- ${p.name}: ${p.status==='Confirmed'?p.quotes.map(q=>`“${q}”`).join(' '):'To be confirmed'}`);
+  for(const p of points.filter(p=>p.section===s)){
+   const q=p.quotes.map(x=>`“${x}”`).join(' ');
+   out.push(`- ${p.name}: ${p.status==='Confirmed'?q:'To be confirmed'+(q?` (client wrote: ${q})`:'')}`);
+  }
  }
  out.push('\nCHECKLIST (confirmed only)');
  const done=points.filter(p=>p.status==='Confirmed').flatMap(p=>p.quotes);
