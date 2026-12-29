@@ -11,18 +11,22 @@ Use "Confirmed" when the request clearly states something for that name, even if
 Use "Unclear" only when the wording itself is vague, such as "quickly" or "modern".
 REQUEST:
 ${safe}`;
-  try {
-    const model = process.env.GEMINI_MODEL || 'gemini-helium';
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
-    });
-    if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
-    res.status(200).json(JSON.parse(data.candidates[0].content.parts[0].text));
-  } catch (e) {
-    console.error(e.message);
-    res.status(502).json({ error: 'AI failed' });
+  // Try the main model, then a backup, because a busy model answers 503.
+  const models = [process.env.GEMINI_MODEL || 'gemini-helium', 'gemini-3.8-flash'];
+  for (const model of [models[0], models[1], models[0]]) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }),
+        signal: AbortSignal.timeout(6000)
+      });
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      return res.status(200).json(JSON.parse(data.candidates[0].content.parts[0].text));
+    } catch (e) {
+      console.error(model, e.message);
+    }
   }
+  res.status(502).json({ error: 'AI failed' });
 };
