@@ -13,13 +13,13 @@ REQUEST:
 ${safe}`;
   // Try the main model, then a backup, because a busy model answers 503.
   const models = [process.env.GEMINI_MODEL || 'gemini-helium', 'gemini-3.8-flash'];
-  for (const model of [models[0], models[1], models[0]]) {
+  for (const model of models) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }),
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(25000)
       });
       if (!r.ok) throw new Error(r.status);
       const data = await r.json();

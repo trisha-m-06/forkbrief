@@ -98,10 +98,10 @@ if(typeof document!=='undefined'){
  $('go').onclick=async()=>{
   const text=$('req').value.trim();
   if(text.length<10){$('msg').textContent='Paste a request of at least 10 characters.';return}
-  $('msg').textContent='Reading the request...';$('go').disabled=true;
+  $('msg').textContent='Reading the request. This can take up to a minute...';$('go').disabled=true;
   let points=analyse(text),mode='Basic keyword analysis (AI not available).';
   try{
-   const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:AbortSignal.timeout(20000)});
+   const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text}),signal:AbortSignal.timeout(55000)});
    if(r.ok){const ai=await r.json();if(Array.isArray(ai)){points=verify(points,ai,text);mode='AI analysis, with every quote checked against the request.'}}
   }catch{}
   $('msg').textContent=mode;$('go').disabled=false;$('out').hidden=false;$('orig').textContent=text;
