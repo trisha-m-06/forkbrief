@@ -52,11 +52,12 @@ function briefFor(points){
   out.push('\n'+s.toUpperCase());
   for(const p of points.filter(p=>p.section===s)){
    const q=p.quotes.map(x=>`“${x}”`).join(' ');
+   if(p.answer){out.push(`- ${p.name}: ${p.answer} (client’s answer)`);continue}
    out.push(`- ${p.name}: ${p.status==='Confirmed'?q:'To be confirmed'+(q?` (client wrote: ${q})`:'')}`);
   }
  }
  out.push('\nCHECKLIST (confirmed only)');
- const done=points.filter(p=>p.status==='Confirmed').flatMap(p=>p.quotes);
+ const done=points.filter(p=>p.status==='Confirmed').flatMap(p=>p.answer?[`${p.name}: ${p.answer}`]:p.quotes);
  out.push(...(done.length?[...new Set(done)].map(q=>`[ ] ${q}`):['To be confirmed']));
  out.push('\nCLIENT CHOICE\nTo be confirmed');
  return out.join('\n');
@@ -64,10 +65,34 @@ function briefFor(points){
 if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);
  const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+ let current=[],original='',picked=null,built='';
+ const choiceText=()=>picked?`${picked.n}\n[ ] Visitor: ${picked.does}\n[ ] Client provides: ${picked.give}\nNot included: ${picked.not}`:'To be confirmed';
+ const render=()=>{
+  // highlight quoted words inside the original request
+  const marks=current.flatMap(p=>p.quotes.map(q=>({at:original.indexOf(q),len:q.length,cls:p.status}))).filter(m=>m.at>=0).sort((x,y)=>x.at-y.at);
+  const box=$('orig');box.replaceChildren();let pos=0;
+  for(const m of marks){if(m.at<pos)continue;box.append(original.slice(pos,m.at),el('mark',original.slice(m.at,m.at+m.len),m.cls));pos=m.at+m.len}
+  box.append(original.slice(pos));
+  const agreed=current.filter(p=>p.status==='Confirmed').length;
+  $('score').textContent=`${agreed} of ${current.length} points agreed`;$('bar').value=agreed;$('bar').max=current.length;
+  $('points').replaceChildren(...current.map((p,i)=>{
+   const row=el('div',`${p.status}: ${p.name}. ${p.answer?'Client’s answer: '+p.answer:p.quotes.length?p.quotes.map(q=>`“${q}”`).join(' '):'Not stated in the request.'}`,'row '+p.status);
+   const input=el('input','');input.placeholder='Type the client’s answer';input.value=p.answer||'';input.setAttribute('aria-label','Client answer for '+p.name);
+   const save=el('button',p.answer?'Update':'Save answer');
+   save.onclick=()=>{const v=input.value.trim();if(!mayRebuild())return;const old=current[i].before||{status:p.status};current[i]=v?{...p,before:old,answer:v,status:'Confirmed'}:{...p,answer:'',status:old.status};render()};
+   if(p.status!=='Confirmed'||p.answer)row.append(el('br',''),input,save);
+   return row;
+  }));
+  $('qs').textContent=current.filter(p=>p.status!=='Confirmed').map((p,i)=>`${i+1}. ${p.question}`).join('\n')||'All points are agreed. Ask the client to approve the brief.';
+  built=briefFor(current).split('\nCLIENT CHOICE')[0]+'\nCLIENT CHOICE\n'+choiceText();
+  $('brief').value=built;
+ };
+ const mayRebuild=()=>$('brief').value===built||confirm('This rebuilds the brief and removes your typed edits. Continue?');
  const choose=(f,card)=>{
   document.querySelectorAll('.fork').forEach(c=>c.classList.toggle('on',c===card));
-  const t=f?`${f.n}\n[ ] Visitor: ${f.does}\n[ ] Client provides: ${f.give}\nNot included: ${f.not}`:'To be confirmed';
-  $('brief').value=$('brief').value.split('\nCLIENT CHOICE')[0]+'\nCLIENT CHOICE\n'+t;
+  picked=f;
+  $('brief').value=$('brief').value.split('\nCLIENT CHOICE')[0]+'\nCLIENT CHOICE\n'+choiceText();
+  built=$('brief').value;
  };
  $('ex').onclick=()=>{$('req').value='I need a simple website for my bakery, with online orders. It should have a menu page. I need it quickly.'};
  $('go').onclick=async()=>{
@@ -80,9 +105,7 @@ if(typeof document!=='undefined'){
    if(r.ok){const ai=await r.json();if(Array.isArray(ai)){points=verify(points,ai,text);mode='AI analysis, with every quote checked against the request.'}}
   }catch{}
   $('msg').textContent=mode;$('go').disabled=false;$('out').hidden=false;$('orig').textContent=text;
-  $('points').replaceChildren(...points.map(p=>el('div',`${p.status}: ${p.name}. ${p.quotes.length?p.quotes.map(q=>`“${q}”`).join(' '):'Not stated in the request.'}`,'row '+p.status)));
-  $('qs').textContent=points.filter(p=>p.status!=='Confirmed').map((p,i)=>`${i+1}. ${p.question}`).join('\n')||'No open questions found. Check the brief with the client.';
-  $('brief').value=briefFor(points);
+  current=points;original=text;picked=null;render();
   $('forks').replaceChildren(...forksFor(text).map(f=>{
    const card=el('div','','fork');
    const screen=el('div','','screen');screen.setAttribute('aria-label','Rough screen preview');
